@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="fr">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   SimuPay - Simulation Bancaire
+  </title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+   :root {
+            --primary: #0070ba; /* Bleu type PayPal */
+            --secondary: #003087;
+            --bg: #f5f7fa;
+            --text: #2c3e50;
+            --success: #00cf92;
+            --error: #e74c3c;
+            --white: #ffffff;
+            --shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text);
+        }
+
+        /* --- Conteneur Principal --- */
+        .app-container {
+            width: 100%;
+            max-width: 420px;
+            background: var(--white);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            position: relative;
+            min-height: 700px;
+        }
+
+        /* --- Écrans (Login vs Dashboard) --- */
+        .screen {
+            display: none;
+            padding: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- Header --- */
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .balance-card {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 112, 186, 0.3);
+            margin-bottom: 20px;
+        }
+        .balance-amount {
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+        .user-greeting {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        /* --- Boutons --- */
+        .btn {
+            border: none;
+            padding: 12px 20px;
+            border-radius: 50px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.2s;
+            width: 100%;
+            font-weight: 600;
+        }
+        .btn:active { transform: scale(0.98); }
+        
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+        .btn-danger { background: var(--error); color: white; margin-top: 10px;}
+
+        /* --- Gain d'argent --- */
+        .earn-section {
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: #fff8e1;
+            border-radius: 10px;
+            border: 1px solid #ffe082;
+        }
+
+        /* --- Formulaires --- */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 0.9rem;}
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            box-sizing: border-box;
+            font-size: 1rem;
+            outline: none;
+        }
+        input:focus { border-color: var(--primary); }
+
+        /* --- Liste des profils (Login) --- */
+        .profile-list {
+            list-style: none;
+            padding: 0;
+        }
+        .profile-item {
+            background: white;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+        .profile-item:hover { background: #f9f9f9; }
+        .profile-name { font-weight: bold; }
+        .profile-lock { color: var(--primary); }
+
+        /* --- Popup de Succès --- */
+        .success-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--white);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            display: none;
+        }
+        .success-icon {
+            font-size: 4rem;
+            color: var(--success);
+            margin-bottom: 20px;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- Navigation --- */
+        .nav-bar {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            display: flex;
+            background: white;
+            border-top: 1px solid #eee;
+        }
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            padding: 15px;
+            color: #999;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .nav-item.active { color: var(--primary); }
+        .nav-item i { display: block; font-size: 1.2rem; margin-bottom: 3px; }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 15px;
+        }
+        .logout-btn { color: var(--error); cursor: pointer; }
+
+    .credit { position: fixed; bottom: 10px; right: 10px; font-size: 12px; color: #666; z-index: 1000; }
+  </style>
+ </head>
+ <body>
+  <div class="app-container">
+   <div class="screen active" id="loginScreen">
+    <h2 style="text-align: center; color: var(--primary);">
+     SimuPay
+    </h2>
+    <p style="text-align: center; color: #666;">
+     Qui êtes-vous ?
+    </p>
+    <div class="profile-list" id="profilesContainer">
+    </div>
+    <button class="btn btn-outline" onclick="showCreateProfile()" style="margin-top: 20px;">
+     <i class="fas fa-plus">
+     </i>
+     Créer un nouveau profil
+    </button>
+   </div>
+   <div class="screen" id="dashboardScreen">
+    <div class="top-bar">
+     <strong>
+      Mon Compte
+     </strong>
+     <i class="fas fa-sign-out-alt logout-btn" onclick="logout()">
+     </i>
+    </div>
+    <div class="balance-card">
+     <div class="user-greeting">
+      Bonjour,
+      <span id="displayUsername">
+       User
+      </span>
+     </div>
+     <div class="balance-amount">
+      <span id="displayBalance">
+       0.00 €
+      </span>
+     </div>
+     <div style="font-size: 0.8rem; margin-top: 5px;">
+      Solde disponible
+     </div>
+    </div>
+    <div class="earn-section">
+     <p style="margin:0 0 10px 0; color: #f39c12; font-weight:bold;">
+      Besoin d'argent ?
+     </p>
+     <button class="btn btn-success" onclick="earnMoney()">
+      <i class="fas fa-coins">
+      </i>
+      Gagner 0,25 €
+     </button>
+    </div>
+    <h3>
+     Actions Rapides
+    </h3>
+    <button class="btn btn-primary" onclick="switchTab('transfer')">
+     <i class="fas fa-paper-plane">
+     </i>
+     Envoyer de l'argent
+    </button>
+    <br/>
+    <br/>
+    <button class="btn btn-outline" onclick="switchTab('settings')">
+     <i class="fas fa-cog">
+     </i>
+     Paramètres du profil
+    </button>
+   </div>
+   <div class="screen" id="transferScreen">
+    <div class="top-bar">
+     <i class="fas fa-arrow-left" onclick="switchTab('dashboard')" style="cursor:pointer;">
+     </i>
+     <strong>
+      Virement
+     </strong>
+     <div>
+     </div>
+    </div>
+    <div class="form-group">
+     <label>
+      À qui envoyer ?
+     </label>
+     <select id="recipientSelect">
+     </select>
+    </div>
+    <div class="form-group">
+     <label>
+      Montant (€)
+     </label>
+     <input id="transferAmount" min="0.01" placeholder="0.00" step="0.01" type="number"/>
+    </div>
+    <div id="transferMessage" style="color: var(--error); margin-bottom: 10px; font-size: 0.9rem;">
+    </div>
+    <button class="btn btn-primary" onclick="processTransfer()">
+     Envoyer maintenant
+    </button>
+   </div>
+   <div class="screen" id="settingsScreen">
+    <div class="top-bar">
+     <i class="fas fa-arrow-left" onclick="switchTab('dashboard')" style="cursor:pointer;">
+     </i>
+     <strong>
+      Paramètres
+     </strong>
+     <div>
+     </div>
+    </div>
+    <div class="form-group">
+     <label>
+      Modifier le solde du compte (€)
+     </label>
+     <input id="editBalanceInput" placeholder="Nouveau montant" step="0.01" type="number"/>
+     <button class="btn btn-outline" onclick="updateProfileBalance()" style="margin-top: 5px; background: #e8f5e9; border-color: var(--success); color: var(--success);">
+      Mettre à jour le solde
+     </button>
+    </div>
+    <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;"/>
+    <div class="form-group">
+     <label>
+      Modifier mon nom
+     </label>
+     <input id="editNameInput" type="text"/>
+     <button class="btn btn-primary" onclick="updateProfileName()" style="margin-top: 5px;">
+      Sauvegarder
+     </button>
+    </div>
+    <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;"/>
+    <div class="form-group">
+     <label>
+      Sécurité (Mot de passe)
+     </label>
+     <input id="editPasswordInput" placeholder="Nouveau mot de passe (laisser vide si aucun)" type="password"/>
+     <button class="btn btn-outline" onclick="updateProfilePassword()" style="margin-top: 5px;">
+      Mettre à jour le mot de passe
+     </button>
+    </div>
+    <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;"/>
+    <button class="btn btn-danger" onclick="deleteProfile()">
+     Supprimer mon profil
+    </button>
+   </div>
+   <div class="success-overlay" id="successOverlay">
+    <div class="success-icon">
+     <i class="fas fa-check-circle">
+     </i>
+    </div>
+    <h2>
+     Payement Accepté ✅
+    </h2>
+    <p>
+     Votre virement a été effectué avec succès.
+    </p>
+    <button class="btn btn-primary" onclick="closeSuccess()" style="width: 200px; margin-top: 20px;">
+     Retour
+    </button>
+   </div>
+  </div>
+  <script>
+   // --- NOUVELLE FONCTION DE FORMATAGE (Clé de la modification) ---
+    /**
+     * Formate un nombre en devise (€) avec des séparateurs de milliers
+     * (espaces en français) et deux décimales.
+     * @param {number} amount Le montant à formater.
+     * @returns {string} Le montant formaté (ex: "1 254 631,25 €").
+     */
+    function formatCurrency(amount) {
+        return new Intl.NumberFormat('fr-FR', {
+            style: 'currency',
+            currency: 'EUR',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(amount);
+    }
+    // ------------------------------------------------------------------
+
+    // --- GESTION DES DONNÉES ---
+    let users = JSON.parse(localStorage.getItem('simuPayUsers')) || [
+        { id: 1, name: "Moi", balance: 0.00, password: "", cooldowns: {} },
+        { id: 2, name: "Ami", balance: 100.00, password: "", cooldowns: {} }
+    ];
+
+    let currentUser = null;
+
+    function saveData() {
+        localStorage.setItem('simuPayUsers', JSON.stringify(users));
+    }
+
+    // Initialisation
+    renderLoginScreen();
+
+    function renderLoginScreen() {
+        const container = document.getElementById('profilesContainer');
+        container.innerHTML = '';
+        
+        users.forEach(user => {
+            const div = document.createElement('div');
+            div.className = 'profile-item';
+            div.innerHTML = `
+                <span class="profile-name">${user.name}</span>
+                ${user.password ? '<i class="fas fa-lock profile-lock"></i>' : '<i class="fas fa-chevron-right" style="color:#ccc"></i>'}
+            `;
+            div.onclick = () => loginAttempt(user.id);
+            container.appendChild(div);
+        });
+
+        showScreen('loginScreen');
+    }
+
+    // Création de profil
+    function showCreateProfile() {
+        const name = prompt("Nom du nouveau profil :");
+        if (name && name.trim() !== "") {
+            const newUser = {
+                id: Date.now(),
+                name: name,
+                balance: 0.00,
+                password: "",
+                cooldowns: {}
+            };
+            users.push(newUser);
+            saveData();
+            renderLoginScreen();
+        }
+    }
+
+    // Connexion
+    function loginAttempt(userId) {
+        const user = users.find(u => u.id === userId);
+        if (user.password) {
+            const input = prompt("Entrez le mot de passe pour " + user.name);
+            if (input !== user.password) {
+                alert("Mot de passe incorrect !");
+                return;
+            }
+        }
+        currentUser = user;
+        updateDashboard();
+        showScreen('dashboardScreen');
+    }
+
+    // Déconnexion
+    function logout() {
+        currentUser = null;
+        renderLoginScreen();
+    }
+
+    // --- FONCTIONS PRINCIPALES ---
+
+    function updateDashboard() {
+        if(!currentUser) return;
+        document.getElementById('displayUsername').innerText = currentUser.name;
+        // UTILISATION DE formatCurrency ICI
+        document.getElementById('displayBalance').innerText = formatCurrency(currentUser.balance);
+        
+        // Pré-remplir les settings
+        document.getElementById('editNameInput').value = currentUser.name;
+        document.getElementById('editPasswordInput').value = ""; // On vide par sécurité
+    }
+
+    function earnMoney() {
+        currentUser.balance += 0.25;
+        saveData();
+        updateDashboard();
+        
+        // Petit effet visuel
+        const btn = document.querySelector('.earn-section .btn-success');
+        btn.innerHTML = '<i class="fas fa-check"></i> +0,25 €';
+        setTimeout(() => {
+            btn.innerHTML = '<i class="fas fa-coins"></i> Gagner 0,25 €';
+        }, 500);
+    }
+
+    // Navigation interne
+    function switchTab(tab) {
+        if (tab === 'dashboard') showScreen('dashboardScreen');
+        if (tab === 'transfer') {
+            setupTransferScreen();
+            showScreen('transferScreen');
+        }
+        if (tab === 'settings') {
+            // Mise à jour du champ solde lors de l'ouverture des paramètres (sans le symbole € pour la saisie)
+            document.getElementById('editBalanceInput').value = currentUser.balance.toFixed(2);
+            showScreen('settingsScreen');
+        }
+    }
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+        document.getElementById('successOverlay').style.display = 'none';
+    }
+
+    // --- SYSTÈME DE VIREMENT ---
+
+    function setupTransferScreen() {
+        const select = document.getElementById('recipientSelect');
+        select.innerHTML = '';
+        users.forEach(user => {
+            if (user.id !== currentUser.id) {
+                const option = document.createElement('option');
+                option.value = user.id;
+                option.text = user.name;
+                select.appendChild(option);
+            }
+        });
+        document.getElementById('transferAmount').value = '';
+        document.getElementById('transferMessage').innerText = '';
+    }
+
+    function processTransfer() {
+        const recipientId = parseInt(document.getElementById('recipientSelect').value);
+        const amount = parseFloat(document.getElementById('transferAmount').value);
+        const msgBox = document.getElementById('transferMessage');
+        const recipient = users.find(u => u.id === recipientId);
+
+        // 1. Validation de base
+        if (isNaN(amount) || amount <= 0) {
+            msgBox.innerText = "Veuillez entrer un montant valide.";
+            return;
+        }
+
+        // 2. Vérification du solde
+        if (currentUser.balance < amount) {
+            msgBox.innerText = "Refusé : Fonds insuffisants.";
+            return;
+        }
+
+        // 3. Vérification du délai (Anti-spam 1 minute)
+        const lastTransfer = currentUser.cooldowns[recipientId] || 0;
+        const now = Date.now();
+        const oneMinute = 60 * 1000;
+
+        if (now - lastTransfer < oneMinute) {
+            const secondsLeft = Math.ceil((oneMinute - (now - lastTransfer)) / 1000);
+            msgBox.innerText = `Anti-Spam : Attendez encore ${secondsLeft} secondes avant de renvoyer de l'argent à ce profil.`;
+            return;
+        }
+
+        // 4. Exécution du virement
+        currentUser.balance -= amount;
+        recipient.balance += amount;
+        
+        // Mise à jour du timestamp pour le cooldown
+        currentUser.cooldowns[recipientId] = now;
+
+        saveData();
+        updateDashboard();
+
+        // 5. Affichage succès
+        document.getElementById('successOverlay').style.display = 'flex';
+    }
+
+    function closeSuccess() {
+        document.getElementById('successOverlay').style.display = 'none';
+        switchTab('dashboard');
+    }
+
+    // --- PARAMÈTRES DU PROFIL ---
+
+    function updateProfileBalance() {
+        const newBalance = parseFloat(document.getElementById('editBalanceInput').value);
+        
+        if (isNaN(newBalance) || newBalance < 0) {
+            alert("Veuillez entrer un montant valide (supérieur ou égal à zéro).");
+            return;
+        }
+
+        currentUser.balance = newBalance;
+        saveData();
+        updateDashboard();
+        
+        // Réinitialiser le champ après mise à jour
+        document.getElementById('editBalanceInput').value = newBalance.toFixed(2);
+        // UTILISATION DE formatCurrency ICI pour le message d'alerte
+        alert(`Votre solde a été mis à jour à ${formatCurrency(newBalance)}.`);
+    }
+
+    function updateProfileName() {
+        const newName = document.getElementById('editNameInput').value;
+        if (newName && newName.trim() !== "") {
+            currentUser.name = newName;
+            saveData();
+            updateDashboard();
+            alert("Nom modifié avec succès !");
+        }
+    }
+
+    function updateProfilePassword() {
+        const newPass = document.getElementById('editPasswordInput').value;
+        currentUser.password = newPass; // Si vide, enlève le mdp
+        saveData();
+        alert("Mot de passe mis à jour (vide = aucun mot de passe).");
+    }
+
+    function deleteProfile() {
+        if(confirm("Êtes-vous sûr de vouloir supprimer ce profil ? L'argent sera perdu.")) {
+            users = users.filter(u => u.id !== currentUser.id);
+            saveData();
+            logout();
+        }
+    }
+  </script>
+  <a class="credit">
+   Crédit HTML : Foufy_2.0
+   <a>
+   </a>
+  </a>
+ </body>
+</html>
